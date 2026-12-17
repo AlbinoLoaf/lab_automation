@@ -95,7 +95,6 @@ def main(argv: Optional[list[str]] = None) -> int:
                 
             elif args.command == "clean":
                 controller.clean()
-
             elif args.command == "reset":
                 controller.reset_robot()
             elif args.command == "stats":

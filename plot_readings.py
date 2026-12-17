@@ -1,11 +1,12 @@
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-# Example readings from Marius
-readings = [
-    237, 344, 294, 37, 430, 999,
-     89, 211, 270, 208, 430, 999,
-     40, 111, 42, 124, 430, 999
-]
+df = pd.read_csv("measurements.csv", header=None)
+
+# Compute mean and standard deviation across the 10 measurements (axis=0)
+means = df.mean(axis=0).to_numpy()
+stds = df.std(axis=0, ddof=1).to_numpy()
 
 channels = [
     ("FZ", 450), ("FY", 555), ("FXL", 600), ("NIR", 855),
@@ -16,40 +17,86 @@ channels = [
     ("VIS_TL_2", None), ("VIS_BR_2", None)
 ]
 
+# Sort spectral channels by wavelength, then append clear channels
 spectral = sorted(
     [
-        (wavelength, readings[i], name)
+        (wavelength, f"{name}\n({wavelength} nm)", means[i], stds[i], "steelblue")
         for i, (name, wavelength) in enumerate(channels)
         if wavelength is not None
-    ]
+    ],
+    key=lambda x: x[0]
 )
 
-wavelengths = [item[0] for item in spectral]
-intensities = [item[1] for item in spectral]
-
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8))
-
-ax1.plot(wavelengths, intensities, marker="o")
-ax1.set_xlabel("Nominal channel center wavelength (nm)")
-ax1.set_ylabel("Raw sensor counts")
-ax1.set_title("AS7343 Spectral Channels")
-ax1.grid(True, alpha=0.3)
-
-
-clear_names = [
-    name for name, wavelength in channels
-    if wavelength is None
-]
-clear_values = [
-    readings[i] for i, (name, wavelength) in enumerate(channels)
+clear = [
+    (name, means[i], stds[i], "darkorange")
+    for i, (name, wavelength) in enumerate(channels)
     if wavelength is None
 ]
 
-ax2.plot(clear_names, clear_values, marker="o")
-ax2.set_xlabel("Clear channel")
-ax2.set_ylabel("Raw sensor counts")
-ax2.set_title("Additional Clear-Channel Readings")
-ax2.grid(True, alpha=0.3)
+labels = [item[1] for item in spectral] + [item[0] for item in clear]
+y_means = [item[2] for item in spectral] + [item[1] for item in clear]
+y_stds = [item[3] for item in spectral] + [item[2] for item in clear]
+colors = [item[4] for item in spectral] + [item[3] for item in clear]
+print(y_stds)
+print(np.mean(y_stds))
+x = np.arange(len(labels))
+
+fig, ax = plt.subplots(figsize=(13, 6))
+
+ax.bar(
+    x,
+    y_means,
+    yerr=y_stds,
+    capsize=4,
+    color=colors,
+    edgecolor="black",
+    alpha=0.85,
+    error_kw={"elinewidth": 1.2, "ecolor": "black"}
+)
+
+ax.set_xticks(x)
+ax.set_xticklabels(labels, rotation=45, ha="right")
+ax.set_ylabel("Raw sensor counts")
+ax.set_title("AS7343 Spectral & Clear Channels (Mean ± STD, n=10)")
+ax.grid(axis="y", alpha=0.3)
+
+# Subtle divider between spectral and clear channels
+ax.axvline(len(spectral) - 0.5, color="gray", linestyle="--", linewidth=1)
+
+# Legend for the two channel groups
+from matplotlib.patches import Patch
+legend_handles = [
+    Patch(facecolor="steelblue", edgecolor="black", label="Spectral channels (nm)"),
+    Patch(facecolor="darkorange", edgecolor="black", label="Clear channels")
+]
+ax.legend(handles=legend_handles)
+
+plt.tight_layout()
+plt.show()
+
+fig, ax = plt.subplots(figsize=(13, 6))
+
+ax.bar(
+    x,
+    y_stds,
+    color=colors,
+    edgecolor="black",
+    alpha=0.85
+)
+
+ax.set_xticks(x)
+ax.set_xticklabels(labels, rotation=45, ha="right")
+ax.set_ylabel("Standard deviation (raw sensor counts)")
+ax.set_title("AS7343 Spectral & Clear Channels (STD, n=10)")
+ax.grid(axis="y", alpha=0.3)
+
+ax.axvline(len(spectral) - 0.5, color="gray", linestyle="--", linewidth=1)
+
+legend_handles = [
+    Patch(facecolor="steelblue", edgecolor="black", label="Spectral channels (nm)"),
+    Patch(facecolor="darkorange", edgecolor="black", label="Clear channels")
+]
+ax.legend(handles=legend_handles)
 
 plt.tight_layout()
 plt.show()

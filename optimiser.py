@@ -6,7 +6,7 @@ from skopt import gp_minimize, load
 from skopt.callbacks import CheckpointSaver, VerboseCallback
 
 # Placeholder 18-channel default target matching cli.py (--target nargs=18)
-DEFAULT_TARGET = [0.0] * 18
+DEFAULT_TARGET = [249, 364, 320, 43, 459, 999, 99, 227, 283, 243, 459, 999, 48, 127, 50, 134, 459, 999]
 
 
 class Tracker:
@@ -114,7 +114,7 @@ class ColorOptimizer:
     def run(
         self,
         target=None,
-        n_calls: int = 20,
+        n_calls: int = 10,
         n_initial_points: int = 5,
         resume: bool = False,
         plot: bool = True,
