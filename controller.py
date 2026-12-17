@@ -95,7 +95,6 @@ class RobotController:
         self.tracker = LiquidTracker(f"tracking/{curr_time}")
         self.sensor_readings = SensorReadings(f"sensor_readings/{curr_time}")
         self.reading_nr = 1
-        self.opt = BayesianOptimiser(bounds=[(500.0, 5000.0), (500.0, 5000.0)])
 
     def wait_until_ready(self) -> None:
         """Blocks until the hardware is no longer busy."""
@@ -167,3 +166,40 @@ class RobotController:
     
     def run_pump_by_params(self, pump: str, direction: bool, duration: int, speed: int = 4095) -> None:
         self.run_pump(PumpConfig(pump=pump, direction=direction, duration=duration, speed=speed))
+
+    def clean(self) -> None:
+        self.wait_until_ready()
+
+        """ payload = {
+            "id": str(uuid.uuid4()),
+            "time": 30000
+        }
+
+        pump_key = f"c"
+        payload[pump_key] = {
+            "state": True,
+            "speed": 2000,
+            "dir": 1
+        }
+
+        requests.post(f"{self.base_url}/actions", json=payload) """
+        print(f"Running cleaning process)")
+        s = 4095
+        reservoir_contains = self.tracker.data
+        self.run_pump(PumpConfig("c", 1, reservoir_contains, s))
+        # Fill the reservoir tube a little, to remove the excess colored water stuck at the bottom.
+        self.run_pump(PumpConfig("b", 1, 5000, s))
+        self.run_pump(PumpConfig("c", 1, 8000, s))
+        # Fill up the tube with clean water, empty it
+        self.run_pump(PumpConfig("b", 1, 40000, s))
+        self.run_pump(PumpConfig("c", 1, 45000, s))
+
+        self.tracker.data = 0
+
+        print("Cleaning done.")
+
+    def reset_robot(self) -> None:
+        self.clean()
+        s = 4095
+        self.run_pump(PumpConfig("a", 0, 5000, s))
+        self.run_pump(PumpConfig("b", 0, 5000, s))

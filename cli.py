@@ -100,7 +100,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                 controller.reset_robot()
             elif args.command == "stats":
                 controller.tracker.print_stats()
-
+            elif args.command == "optimize":
+                optimizer = ColorOptimizer(controller)
+                optimizer.run(target=args.target, n_calls=args.calls)
         except KeyboardInterrupt:
             controller.stop()
         except EOFError:
